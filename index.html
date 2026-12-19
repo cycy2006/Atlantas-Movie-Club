@@ -1,0 +1,440 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Atlanta's Movie Club</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#14181c;--card:#1e252c;--card2:#2c3440;--ink:#e7edf2;--mute:#9aabb8;--dim:#6b7c8a;--green:#00c030;--star:#00e054;--orange:#ff8000;--blue:#40bcf4;--line:#2c3440}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--mute);font:16px/1.5 Figtree,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{color:#fff;font-weight:800;line-height:1.08;margin:0}
+h2{font-size:22px}h3{font-size:17px}
+b{color:#fff}
+.wrap{max-width:900px;margin:0 auto;padding:0 16px}
+button,input,textarea{font:inherit;font-size:16px}
+button{min-height:44px;border:0;border-radius:8px;padding:0 16px;font-weight:700;cursor:pointer;background:var(--green);color:#fff}
+button.sec{background:var(--card2);color:var(--ink)}
+button:disabled{opacity:.45;cursor:default}
+button:focus-visible,input:focus-visible,textarea:focus-visible,a:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+input,textarea{min-height:44px;border-radius:8px;border:1px solid #3d4a57;background:#2c3440;color:#fff;padding:10px 12px;width:100%}
+textarea{min-height:70px;resize:vertical}
+.muted{color:var(--dim);font-size:14px}
+.stars{color:var(--star);letter-spacing:1px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+<script>window.mcReady=new Promise(r=>window.mcResolve=r)</script>
+<script type="module">
+/* ===== FIREBASE_CONFIG: paste the values from your Firebase project here ===== */
+const firebaseConfig = {
+  apiKey: "AIzaSyA72Ca35FALX8mpfJouqsfHruaXeb4T1H0",
+  authDomain: "atlanta-s-movie-club.firebaseapp.com",
+  projectId: "atlanta-s-movie-club",
+  storageBucket: "atlanta-s-movie-club.firebasestorage.app",
+  messagingSenderId: "166628162277",
+  appId: "1:166628162277:web:235d03568bd6f3a90a320c"
+};
+/* ============================================================================ */
+const V='13.2.0';
+try{
+  if(!firebaseConfig.apiKey||!firebaseConfig.projectId)throw new Error('missing config');
+  const {initializeApp}=await import(`https://www.gstatic.com/firebasejs/${V}/firebase-app.js`);
+  const F=await import(`https://www.gstatic.com/firebasejs/${V}/firebase-firestore.js`);
+  const fs=F.getFirestore(initializeApp(firebaseConfig));
+  window.mcResolve({
+    doc:p=>{const ref=F.doc(fs,p);return{
+      set:d=>F.setDoc(ref,d),
+      delete:()=>F.deleteDoc(ref),
+      onSnapshot:(cb,err)=>F.onSnapshot(ref,{includeMetadataChanges:true},s=>cb({exists:s.exists(),data:()=>s.data(),metadata:s.metadata}),err)}},
+    collection:n=>({onSnapshot:(cb,err)=>F.onSnapshot(F.collection(fs,n),q=>cb({docs:q.docs.map(x=>({id:x.id,data:()=>x.data()}))}),err)})
+  });
+}catch(e){console.error(e);window.mcResolve(null)}
+</script>
+</head>
+<body>
+
+<style>
+header{background:#0d1013;padding:16px 0 12px;position:sticky;top:0;z-index:5;border-bottom:1px solid #222a33}
+.hrow{display:flex;justify-content:space-between;align-items:center;gap:12px}
+header h1{font-size:22px}
+.who{display:flex;gap:6px;align-items:center}
+.av{width:36px;height:36px;min-height:36px;padding:0;border-radius:50%;font-size:14px;font-weight:800;background:hsl(var(--h) 35% 38%);color:#fff;box-shadow:0 0 0 2px transparent}
+.av[aria-pressed=true]{box-shadow:0 0 0 2px var(--bg),0 0 0 4px var(--star)}
+.seg{display:flex;background:#2c3440;border-radius:10px;padding:3px;margin-top:12px}
+.seg a{flex:1;text-align:center;padding:8px 0;border-radius:8px;color:var(--mute);font-weight:700;text-decoration:none;font-size:15px}
+.seg a[aria-current=page]{background:#56677a;color:#fff}
+</style>
+<header>
+  <div class="wrap">
+    <div class="hrow"><h1 id="clubName">Atlanta's Movie Club</h1><div class="who" id="who"></div></div>
+    <nav class="seg"><a href="#tonight" data-tab="tonight">Tonight</a><a href="#club" data-tab="club">Club</a><a href="#activity" data-tab="activity">Activity</a><a href="#how" data-tab="how">How</a></nav>
+  </div>
+</header>
+
+<style>
+main{padding:18px 0 60px}
+.card{background:var(--card);border-radius:12px;padding:16px;margin-bottom:16px}
+.kicker{font-weight:700;font-size:14px;color:var(--mute)}
+.big{font-size:clamp(28px,7vw,40px);margin:4px 0 6px}
+.grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+@media(min-width:640px){.grid{grid-template-columns:repeat(5,minmax(0,1fr))}}
+.poster{aspect-ratio:2/3;border-radius:5px;background:linear-gradient(165deg,hsl(var(--h) 55% 46%),hsl(calc(var(--h) + 45) 60% 16%));box-shadow:inset 0 0 0 1px rgba(255,255,255,.14),0 4px 14px rgba(0,0,0,.35);display:flex;align-items:flex-end;padding:8px;overflow:hidden;width:100%;border:0;min-height:0;text-align:start}
+.poster span{color:#fff;font-weight:800;font-size:14px;line-height:1.1;text-shadow:0 1px 3px rgba(0,0,0,.5);overflow-wrap:anywhere}
+.poster.lg{width:130px;flex:none}.poster.lg span{font-size:18px}
+.hero{display:flex;gap:16px;align-items:flex-end}
+.tile .cap{font-size:13px;margin-top:6px;line-height:1.3}
+.tile button{width:100%;margin-top:6px;min-height:40px;font-size:14px;padding:0 6px}
+.tile button.voted{background:var(--blue)}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.add{display:flex;gap:8px;margin-top:10px}.add input{flex:1}
+.mine{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 0;border-top:1px solid var(--line)}
+.x{background:none;color:var(--dim);min-width:44px;padding:0}
+.pill{display:inline-block;font-size:12px;font-weight:800;padding:2px 8px;border-radius:99px;background:var(--orange);color:#1a0d00}
+.pill.b{background:var(--blue);color:#04202c}
+.list .it{display:flex;gap:12px;align-items:center;padding:12px 0;border-top:1px solid var(--line)}
+.list .it:first-child{border-top:0}
+.list .poster{width:46px;flex:none}.list .poster span{font-size:9px}
+.date{font-weight:700;color:var(--ink);font-size:14px}
+.feed .it{align-items:flex-start}
+.feed .av{flex:none}
+.ago{margin-left:auto;color:var(--dim);font-size:13px;white-space:nowrap}
+.lb{display:grid;grid-template-columns:36px minmax(0,1fr) auto;gap:10px;align-items:center;padding:10px 0;border-top:1px solid var(--line)}
+.lb:first-child{border-top:0}
+.bar{height:6px;background:var(--card2);border-radius:3px;margin-top:4px}.bar i{display:block;height:100%;background:var(--star);border-radius:3px}
+#sheet{position:fixed;inset:0;background:rgba(5,7,9,.8);z-index:10;display:flex;align-items:flex-end;justify-content:center}
+#sheet[hidden]{display:none}
+#sheet .in{background:var(--card);width:100%;max-width:560px;max-height:88vh;overflow:auto;border-radius:16px 16px 0 0;padding:18px}
+.pick{display:flex;gap:2px}
+.pick button{background:none;color:#3d4a57;font-size:30px;min-width:44px;padding:0;line-height:1}
+.pick button.on{color:var(--star)}
+.take{margin:6px 0 0;font-size:15px}
+form.st{display:grid;gap:10px}
+label{display:grid;gap:4px;font-size:14px;font-weight:600}
+</style>
+<main class="wrap" id="view"><div class="card"><div class="kicker">Loading the club…</div></div></main>
+<div id="sheet" hidden><div class="in" id="sheetIn" role="dialog" aria-modal="true"></div></div>
+
+<script>
+{
+const $=i=>document.getElementById(i);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const DAY=864e5;
+const iso=d=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+const parse=s=>{const[y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d)};
+const addDays=(s,n)=>{const d=parse(s);d.setDate(d.getDate()+n);return iso(d)};
+const diff=(a,b)=>Math.round((parse(b)-parse(a))/DAY);
+const nice=s=>parse(s).toLocaleDateString(undefined,{weekday:'short',month:'short',day:'numeric'});
+const hash=s=>{let h=0;for(const c of String(s))h=(h*31+c.charCodeAt(0))|0;return Math.abs(h)};
+const hue=s=>hash(String(s).toLowerCase())%360;
+const key=s=>String(s).replace(/[^A-Za-z0-9]/g,'').slice(0,20)||'x';
+const stars=n=>'★'.repeat(Math.round(n||0));
+
+let db=null,S,mem=[],noms=[],votes={},picks={},ratings={},sheet=null,pending=false;
+let me=null;try{me=localStorage.getItem('mc_me')}catch(e){}
+const tabs=['tonight','club','activity','how'];
+let tab=tabs.includes(location.hash.slice(1))?location.hash.slice(1):'tonight';
+
+const M=()=>mem.length?mem.map(x=>x.name):(S?.members||[]).filter(Boolean);
+const joined=()=>!!me&&M().includes(me);
+const T=()=>iso(new Date());
+const idx=d=>diff(S.start,d);
+const isVote=d=>idx(d)%2===0;
+const hostOf=d=>{if(picks[d]?.picker)return picks[d].picker;const m=M();return m.length?m[Math.floor(idx(d)/2)%m.length]:'Someone'};
+const nomsFor=d=>noms.filter(n=>n.day===d).sort((a,b)=>(a.at||0)-(b.at||0));
+const votesFor=d=>{const ns=nomsFor(d);return Object.values(votes).filter(v=>v.day===d&&M().includes(v.who)&&ns.some(n=>n.id===v.nomId&&n.by!==v.who))};
+const canVote=(w,d)=>nomsFor(d).some(n=>n.by!==w);
+const myVote=d=>votesFor(d).find(v=>v.who===me);
+function closed(d){
+  if(d<T())return true;
+  if(d>T())return false;
+  const need=M().filter(m=>canVote(m,d)),vs=votesFor(d);
+  return need.length>1&&need.every(m=>vs.some(v=>v.who===m));
+}
+const poster=(t,cls='')=>`<div class="poster ${cls}" style="--h:${hue(t)}"><span>${esc(t)}</span></div>`;
+const avatar=(n,attrs='')=>`<button type="button" class="av" style="--h:${hue(n)}" ${attrs} aria-label="${esc(n)}">${esc(n[0]?.toUpperCase()||'?')}</button>`;
+const nightName=d=>isVote(d)?'Vote night':`${hostOf(d)}'s night`;
+
+/* results for every day: winners use tiebreaks that depend on earlier wins */
+function results(){
+  const out={},wins={};if(!S)return out;
+  const last=Math.max(idx(T()),0)+14;
+  for(let i=0;i<=last;i++){
+    const d=addDays(S.start,i);
+    if(isVote(d)){
+      const ns=nomsFor(d);
+      if(!ns.length||!closed(d)){out[d]={kind:'vote',open:true};continue}
+      const c={};votesFor(d).forEach(v=>c[v.nomId]=(c[v.nomId]||0)+1);
+      const max=Math.max(0,...ns.map(n=>c[n.id]||0));
+      let tied=ns.filter(n=>(c[n.id]||0)===max),note='';
+      if(tied.length>1){
+        const w=n=>wins[n.by]||0,min=Math.min(...tied.map(w)),t2=tied.filter(n=>w(n)===min);
+        if(t2.length<tied.length)note='Tie broken: fewest wins so far';
+        tied=t2;
+        if(tied.length>1){note='Tie broken by coin flip';tied=[tied[hash(d+tied.map(n=>n.id).sort().join())%tied.length]]}
+      }
+      const n=tied[0];wins[n.by]=(wins[n.by]||0)+1;
+      out[d]={kind:'vote',title:n.title,by:n.by,votes:max,note};
+    }else{
+      const p=picks[d]||{};out[d]={kind:'host',by:hostOf(d),title:p.title,where:p.where,note:p.note};
+    }
+  }
+  out._wins=wins;return out;
+}
+const avgFor=(d,except)=>{const r=M().filter(m=>m!==except).map(m=>ratings[d+'_'+key(m)]?.stars).filter(Boolean);return r.length?r.reduce((a,b)=>a+b,0)/r.length:0};
+
+/* ---------- views ---------- */
+function nominateBlock(d,R){
+  const ns=nomsFor(d),mine=ns.filter(n=>n.by===me),lock=closed(d);
+  if(!joined())return '<p class="muted">Join the club on the Tonight tab to nominate and vote.</p>';
+  if(lock)return '';
+  const voted=new Set(votesFor(d).map(v=>v.nomId));
+  return `<h3 style="margin-top:14px">Your nominations <span class="muted">${mine.length}/3</span></h3>
+    ${mine.map(n=>`<div class="mine"><span><b>${esc(n.title)}</b></span>${voted.has(n.id)?'<span class="muted">has votes</span>':`<button type="button" class="x" data-unnom="${esc(n.id)}" aria-label="Remove ${esc(n.title)}">✕</button>`}</div>`).join('')}
+    ${mine.length<3?`<form class="add" id="nomForm" data-day="${d}"><input id="nomIn" maxlength="80" placeholder="Add a movie" aria-label="Movie to nominate"><button>Add</button></form>`:''}`;
+}
+
+function ballot(d){
+  const ns=nomsFor(d),mv=myVote(d),vs=votesFor(d),showCounts=!!mv||closed(d);
+  if(!ns.length)return '<p class="muted" style="margin:12px 0 0">No nominations yet. Be the first.</p>';
+  const c={};vs.forEach(v=>c[v.nomId]=(c[v.nomId]||0)+1);
+  const canAct=d===T()&&joined()&&!closed(d);
+  return `<div class="grid" style="margin-top:14px">${ns.map(n=>`<div class="tile">${poster(n.title)}
+    <div class="cap"><span class="muted">from</span> ${esc(n.by)}${showCounts?`<br><b>${c[n.id]||0}</b> <span class="muted">vote${c[n.id]===1?'':'s'}</span>`:''}</div>
+    ${canAct?(n.by===me?'<button type="button" class="sec" disabled>Yours</button>':`<button type="button" class="${mv?.nomId===n.id?'voted':'sec'}" data-vote="${esc(n.id)}">${mv?.nomId===n.id?'Your vote ✓':'Vote'}</button>`):''}
+  </div>`).join('')}</div>`;
+}
+
+function rateRow(d,R){
+  const r=R[d];if(!r?.title)return '';
+  const a=avgFor(d),mine=me&&ratings[d+'_'+key(me)];
+  return `<div class="card"><div class="list"><div class="it">${poster(r.title)}<div style="flex:1"><div class="kicker">${d===T()?'Tonight':esc(nice(d))}</div><b>${esc(r.title)}</b><div>${a?`<span class="stars">${stars(a)}</span> <span class="muted">${a.toFixed(1)} avg</span>`:'<span class="muted">No ratings yet</span>'}</div></div>
+    <button type="button" class="${mine?'sec':''}" data-open="${d}">${mine?'Your review':'Rate'}</button></div></div></div>`;
+}
+
+function tonight(R){
+  if(S===false)return joinCard()+`<div class="card"><div class="kicker">One-time setup</div><h2 class="big">Set the first night</h2><p>Anyone can do this. Night 1 is a vote night, then the first person who joined hosts, and it keeps alternating.</p>${settingsForm(true)}</div>`;
+  if(!joined())return joinCard()+preview();
+  const t=T(),before=t<S.start,today=before?null:t;
+  let html='';
+  if(before){
+    html+=`<div class="card"><div class="kicker">Starts ${esc(nice(S.start))} · in ${diff(t,S.start)} day${diff(t,S.start)===1?'':'s'}</div><h2 class="big">Vote night first</h2>
+      <p style="margin:0">Nominate up to 3 movies now. On the night, vote for one that isn't yours.</p>${ballot(S.start)}${nominateBlock(S.start,R)}</div>`;
+  }else if(isVote(today)){
+    const r=R[today],vs=votesFor(today),need=M().filter(m=>canVote(m,today));
+    if(!r.open){
+      html+=`<div class="card"><div class="kicker">Vote night · ${esc(nice(today))} <span class="pill">Winner</span></div>
+        <div class="hero" style="margin-top:10px">${poster(r.title,'lg')}<div><h2 class="big">${esc(r.title)}</h2><div>${esc(r.by)}'s nomination · ${r.votes} vote${r.votes===1?'':'s'}</div>${r.note?`<div class="muted">${esc(r.note)}</div>`:''}</div></div></div>`;
+      html+=rateRow(today,R);
+      html+=`<div class="card"><h3>The ballot</h3>${ballot(today)}</div>`;
+    }else{
+      html+=`<div class="card"><div class="kicker">${esc(nice(today))}</div><h2 class="big">Vote night</h2>
+        <p style="margin:0">Everyone nominates up to 3, then votes for one that isn't theirs. Ties go to whoever has won the fewest times, then a coin flip.</p>
+        <div class="row" style="margin-top:10px"><span class="pill b">${vs.length}/${need.length||M().length} voted</span>${me&&!myVote(today)&&canVote(me,today)?'<span class="muted">Your vote is still in</span>':''}</div>
+        ${ballot(today)}${nominateBlock(today,R)}</div>`;
+    }
+    html+=`<div class="card"><div class="kicker">Tomorrow</div><h3>${esc(hostOf(addDays(today,1)))}'s night</h3><p class="muted" style="margin:4px 0 0">${R[addDays(today,1)]?.title?`They picked ${esc(R[addDays(today,1)].title)}.`:'They pick one movie everyone watches.'}</p></div>`;
+  }else{
+    const r=R[today],amHost=me===r.by;
+    html+=`<div class="card"><div class="kicker">${esc(nice(today))} <span class="pill b">Host night</span></div>`;
+    if(r.title){
+      html+=`<div class="hero" style="margin-top:10px">${poster(r.title,'lg')}<div><h2 class="big">${esc(r.title)}</h2><div>${esc(r.by)}'s pick${r.where?` · ${esc(r.where)}`:''}</div></div></div>
+        ${r.note?`<p style="margin:12px 0 0;color:var(--ink)">“${esc(r.note)}”</p>`:''}
+        ${amHost?`<button type="button" class="sec" style="margin-top:12px" data-host="${today}">Change my pick</button>`:''}`;
+    }else{
+      html+=`<h2 class="big">${esc(r.by)}'s night</h2>${amHost?`<p style="margin:0">Your turn. Pick one movie for everyone.</p><button type="button" style="margin-top:12px" data-host="${today}">Choose my movie</button>`:`<p style="margin:0">Waiting on ${esc(r.by)} to pick.</p>`}`;
+    }
+    html+='</div>'+rateRow(today,R);
+    const nv=addDays(today,1);
+    html+=`<div class="card"><div class="kicker">Tomorrow · ${esc(nice(nv))}</div><h3>Vote night</h3><p class="muted" style="margin:4px 0 0">Get your nominations in early.</p>${ballot(nv)}${nominateBlock(nv,R)}</div>`;
+  }
+  const y=addDays(t,-1);
+  if(!before&&y>=S.start)html+=rateRow(y,R);
+  return html;
+}
+
+function club(R){
+  if(!S)return tonight(R);
+  const t=T(),start=t<S.start?S.start:t;
+  const up=Array.from({length:8},(_,i)=>addDays(start,i)).map(d=>{
+    const r=R[d],host=!isVote(d);
+    return `<div class="it">${r?.title?poster(r.title):`<div class="poster" style="--h:${host?hue(r.by):210};filter:saturate(.25)"><span>${host?esc(r.by[0]):'?'}</span></div>`}
+      <div style="flex:1"><div class="date">${d===t?'Today':esc(nice(d))}</div><div>${host?`<b>${esc(r.by)}</b>'s night`:'<b>Vote night</b>'}${r?.title?` · ${esc(r.title)}`:''}</div></div>
+      ${host&&me===r.by&&d>t?`<button type="button" class="sec" data-host="${d}">${r.title?'Change':'Pick early'}</button>`:''}</div>`;
+  }).join('');
+  const watched=Object.keys(R).filter(d=>d!=='_wins'&&d<=t&&R[d].title&&(R[d].kind==='host'||!R[d].open)).sort().reverse();
+  const board=M().map(m=>{
+    const mine=watched.filter(d=>R[d].by===m),av=mine.map(d=>avgFor(d,m)).filter(Boolean);
+    return {m,wins:R._wins[m]||0,n:mine.length,avg:av.length?av.reduce((a,b)=>a+b,0)/av.length:0};
+  }).sort((a,b)=>b.avg-a.avg||b.wins-a.wins);
+  return `<div class="card"><h2>Coming up</h2><div class="list" style="margin-top:8px">${up}</div></div>
+  <div class="card"><h2>Watched</h2>${watched.length?`<div class="grid" style="margin-top:12px">${watched.map(d=>{const a=avgFor(d);return `<div class="tile"><button type="button" class="poster" style="--h:${hue(R[d].title)}" data-open="${d}" aria-label="${esc(R[d].title)}"><span>${esc(R[d].title)}</span></button><div class="cap">${a?`<span class="stars">${stars(a)}</span>`:'<span class="muted">Not rated</span>'}</div></div>`}).join('')}</div>`:'<p class="muted">Nothing yet. Your first night is coming up.</p>'}</div>
+  <div class="card"><h2>Best taste</h2><p class="muted" style="margin:4px 0 8px">Average stars from everyone else on the movies each person picked or won.</p>
+    ${board.map(b=>`<div class="lb">${avatar(b.m,'tabindex="-1"')}<div><b>${esc(b.m)}</b> <span class="muted">${b.n} pick${b.n===1?'':'s'} · ${b.wins} vote win${b.wins===1?'':'s'}</span><div class="bar"><i style="width:${b.avg/5*100}%"></i></div></div><span class="stars">${b.avg?b.avg.toFixed(1):'–'}</span></div>`).join('')}</div>
+  <details class="card"><summary><b>Club settings</b></summary><div style="margin-top:12px">${settingsForm()}</div></details>`;
+}
+
+function ago(ts){const s=(Date.now()-ts)/1e3;return s<60?'now':s<3600?Math.floor(s/60)+'m':s<86400?Math.floor(s/3600)+'h':Math.floor(s/86400)+'d'}
+function activity(R){
+  const ev=[];
+  noms.forEach(n=>ev.push({at:n.at,who:n.by,html:`<b>${esc(n.by)}</b> nominated <b>${esc(n.title)}</b> for ${esc(nice(n.day))}`}));
+  Object.values(votes).forEach(v=>ev.push({at:v.at,who:v.who,html:`<b>${esc(v.who)}</b> voted for ${esc(nice(v.day))}`}));
+  Object.values(picks).forEach(p=>p.title&&ev.push({at:p.at,who:p.picker,html:`<b>${esc(p.picker)}</b> picked <b>${esc(p.title)}</b> for their night`}));
+  Object.values(ratings).forEach(r=>{const t=R[r.day]?.title;if(t&&(r.stars||r.take))ev.push({at:r.at,who:r.who,html:`<b>${esc(r.who)}</b> rated <b>${esc(t)}</b> ${r.stars?`<span class="stars">${stars(r.stars)}</span>`:''}${r.take?`<div class="take">${esc(r.take)}</div>`:''}`})});
+  Object.keys(R).forEach(d=>{if(d!=='_wins'&&R[d].kind==='vote'&&R[d].title)ev.push({at:Math.max(0,...votesFor(d).map(v=>v.at||0))||Math.min(Date.now(),parse(d).getTime()+86399e3),who:R[d].by,html:`<b>${esc(R[d].title)}</b> won vote night${R[d].note?` <span class="muted">(${esc(R[d].note.toLowerCase())})</span>`:''}`})});
+  const list=ev.filter(e=>e.at&&e.who).sort((a,b)=>b.at-a.at).slice(0,60);
+  return `<div class="card"><h2>Activity</h2><div class="list feed" style="margin-top:8px">${list.length?list.map(e=>`<div class="it">${avatar(e.who,'tabindex="-1"')}<div>${e.html}</div><span class="ago">${ago(e.at)}</span></div>`).join(''):'<p class="muted">Nothing yet.</p>'}</div></div>`;
+}
+
+function joinCard(){
+  const m=M();
+  return `<div class="card"><div class="kicker">${m.length?`${m.length} in the club`:'Be the first'}</div><h2 class="big">Join the club</h2>
+    <p style="margin:0">Type your name. Host nights go in the order people join${m.length?`, so you'd be host #${m.length+1}`:''}.</p>
+    <form class="add" id="joinForm"><input id="joinIn" maxlength="20" placeholder="Your name" aria-label="Your name" autocomplete="given-name"><button>Join</button></form>
+    ${m.length?`<p class="muted" style="margin:10px 0 0">Already joined on another device? Tap your initial at the top.</p>`:''}</div>`;
+}
+function preview(){
+  const m=M();if(!m.length)return '';
+  return `<div class="card"><h3>Host order so far</h3><div class="list" style="margin-top:6px">${m.map((n,i)=>`<div class="it">${avatar(n,'tabindex="-1"')}<div><b>${esc(n)}</b> <span class="muted">host #${i+1}</span></div></div>`).join('')}</div></div>`;
+}
+function how(){
+  const m=M(),R=S?results():{};
+  const nights=S?Array.from({length:6},(_,i)=>addDays(T()<S.start?S.start:T(),i)):[];
+  const steps=[
+    ['Join','Everyone types their own name on the Tonight tab. Host order is simply the order people join. Your phone remembers who you are; on a shared phone, tap your initial at the top to switch.'],
+    ['Nights alternate','Night 1 is a vote night, night 2 is a host night, then it repeats. Each night is one movie.'],
+    ['Vote night','Everyone nominates up to 3 movies, then votes for one that isn\'t theirs. Vote counts stay hidden until you\'ve voted. You can change your vote until everyone is in. When everyone has voted, the winner shows up. If someone never votes, the night closes at midnight with the votes in. A nomination can\'t be removed once it has a vote.'],
+    ['Ties','The movie from whoever has won the fewest vote nights so far wins. If that\'s still tied, it\'s a coin flip, and everyone sees the same result.'],
+    ['Host night','Hosts take turns in join order. The host picks one movie for everyone, with where to watch it and why you should see it. You can pick early from the Club tab once your night shows up there.'],
+    ['Rate and review','After watching, tap Rate to give stars and a one-line review. Best taste on the Club tab ranks people by what everyone else thought of the movies they picked or won.'],
+  ];
+  return `<div class="card"><div class="kicker">How it works</div><h2 class="big">One movie a night, two kinds of nights</h2>
+    ${nights.length?`<div class="row" style="margin-top:12px">${nights.map(d=>`<span class="pill ${isVote(d)?'':'b'}">${d===T()?'Today':esc(parse(d).toLocaleDateString(undefined,{weekday:'short'}))} · ${isVote(d)?'Vote':esc(hostOf(d))}</span>`).join('')}</div>`:''}</div>
+  ${steps.map(([h,p],i)=>`<div class="card"><div class="row" style="gap:12px;align-items:flex-start;flex-wrap:nowrap"><span class="av" style="--h:${i*55+140};flex:none;display:grid;place-items:center">${i+1}</span><div><h3>${h}</h3><p style="margin:4px 0 0">${p}</p></div></div></div>`).join('')}
+  ${m.length?`<div class="card"><h3>Host order</h3><p class="muted" style="margin:4px 0 0">${m.map((n,i)=>`${i+1}. ${esc(n)}`).join(' · ')}</p></div>`:''}
+  <div class="card"><h3>Good to know</h3><p style="margin:4px 0 0">Anyone can tap any name, so this runs on trust. Only share the link with the club.</p></div>`;
+}
+function settingsForm(first){
+  const s=S||{};
+  return `<form class="st" id="setForm">
+    <label>Club name<input id="sName" maxlength="40" value="${esc(s.name||"Atlanta's Movie Club")}"></label>
+    <label>First night (vote night)<input id="sStart" type="date" value="${esc(s.start||addDays(T(),1))}"></label>
+    <button>Save</button><p class="muted" id="setMsg" style="margin:0"></p></form>
+    ${!first&&mem.length?`<h3 style="margin-top:16px">Members</h3><p class="muted" style="margin:2px 0 4px">Remove someone who joined by mistake. Everyone after them moves up in host order.</p>${mem.map(x=>`<div class="mine"><span><b>${esc(x.name)}</b></span><button type="button" class="x" data-rm="${esc(x.id)}" aria-label="Remove ${esc(x.name)}">✕</button></div>`).join('')}`:''}`;
+}
+
+/* ---------- sheet ---------- */
+function renderSheet(R){
+  if(!sheet){$('sheet').hidden=true;return}
+  const d=sheet.day,r=R[d]||{};
+  let h='';
+  if(sheet.kind==='host'){
+    const p=picks[d]||{};
+    h=`<div class="kicker">Your night · ${esc(nice(d))}</div><h2 style="margin:4px 0 12px">Pick one movie for everyone</h2>
+      <form class="st" id="hostForm" data-day="${d}"><label>Movie<input id="hTitle" maxlength="80" value="${esc(p.title)}" required></label>
+      <label>Where to watch<input id="hWhere" maxlength="60" value="${esc(p.where)}" placeholder="Optional"></label>
+      <label>Why everyone should see it<textarea id="hNote" maxlength="200" placeholder="Optional">${esc(p.note)}</textarea></label>
+      <div class="row"><button>Save pick</button><button type="button" class="sec" data-close>Cancel</button></div></form>`;
+  }else{
+    const mine=me?ratings[d+'_'+key(me)]||{}:{};
+    const rs=M().map(m=>({m,...ratings[d+'_'+key(m)]})).filter(x=>x.stars||x.take);
+    h=`<div class="hero">${poster(r.title||'?','lg')}<div><div class="kicker">${esc(nice(d))} · ${esc(nightName(d))}</div><h2 class="big">${esc(r.title)}</h2><div>${r.kind==='vote'?`${esc(r.by)}'s nomination`:`${esc(r.by)}'s pick`}</div></div></div>
+      ${joined()?`<h3 style="margin-top:18px">Your rating</h3><div class="pick" role="group" aria-label="Your stars">${[1,2,3,4,5].map(n=>`<button type="button" class="${n<=(mine.stars||0)?'on':''}" data-star="${n}" aria-label="${n} star${n>1?'s':''}">★</button>`).join('')}</div>
+      <form class="add" id="takeForm"><input id="takeIn" maxlength="160" placeholder="Your one-line review" value="${esc(mine.take)}" aria-label="Your review"><button>Save</button></form>`:'<p class="muted">Tap your initial at the top to rate.</p>'}
+      <h3 style="margin-top:18px">Reviews</h3>${rs.length?rs.map(x=>`<div class="mine" style="align-items:flex-start"><div><b>${esc(x.m)}</b> <span class="stars">${stars(x.stars)}</span>${x.take?`<p class="take">${esc(x.take)}</p>`:''}</div></div>`).join(''):'<p class="muted">No reviews yet.</p>'}
+      <button type="button" class="sec" data-close style="margin-top:14px;width:100%">Close</button>`;
+  }
+  $('sheetIn').innerHTML=h;$('sheet').hidden=false;
+}
+
+/* ---------- render ---------- */
+function busy(){const a=document.activeElement;return a&&/INPUT|TEXTAREA/.test(a.tagName)&&a.value!==a.defaultValue}
+function render(force){
+  if(!force&&busy()){pending=true;return}
+  pending=false;
+  if(S)$('clubName').textContent=S.name||"Atlanta's Movie Club";
+  $('who').innerHTML=M().map(n=>avatar(n,`data-me="${esc(n)}" aria-pressed="${n===me}" title="I'm ${esc(n)}"`)).join('');
+  document.querySelectorAll('.seg a').forEach(a=>{if(a.dataset.tab===tab)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')});
+  if(S===undefined)return;
+  const R=results();
+  $('view').innerHTML=tab==='how'?how():tab==='club'?club(R):tab==='activity'?(S?activity(R):tonight(R)):tonight(R);
+  renderSheet(R);
+}
+document.addEventListener('focusout',()=>setTimeout(()=>{if(pending&&!busy())render()},0));
+addEventListener('hashchange',()=>{const h=location.hash.slice(1);if(tabs.includes(h)){tab=h;render(true);scrollTo(0,0)}});
+
+/* ---------- actions ---------- */
+const save=(p,data)=>db?db.doc(p).set({...data,at:Date.now()}).catch(fail):fail();
+function fail(){const v=$('view');v.insertAdjacentHTML('afterbegin','<div class="card" style="color:#fff;background:#5a1d1d">Couldn\'t save. Check your connection and try again.</div>')}
+
+document.addEventListener('click',e=>{
+  if(e.target.id==='sheet'){sheet=null;render(true);return}
+  const b=e.target.closest('button');if(!b)return;
+  const ds=b.dataset;
+  if(ds.me!==undefined){me=ds.me;try{localStorage.setItem('mc_me',me)}catch(_){}render(true)}
+  else if(ds.vote){const n=noms.find(x=>x.id===ds.vote);if(!n||!me||n.by===me)return;votes[n.day+'_'+key(me)]={day:n.day,who:me,nomId:n.id,at:Date.now()};render(true);save('votes/'+n.day+'_'+key(me),{day:n.day,who:me,nomId:n.id})}
+  else if(ds.unnom){noms=noms.filter(x=>x.id!==ds.unnom);render(true);db?.doc('noms/'+ds.unnom).delete().catch(fail)}
+  else if(ds.rm){const x=mem.find(y=>y.id===ds.rm);if(!x)return;if(b.dataset.sure!=='1'){b.dataset.sure='1';b.textContent='Tap again';b.style.color='#ff6b6b';return}mem=mem.filter(y=>y.id!==ds.rm);render(true);db?.doc('members/'+ds.rm).delete().catch(fail)}
+  else if(ds.open){sheet={kind:'movie',day:ds.open};render(true)}
+  else if(ds.host){sheet={kind:'host',day:ds.host};render(true);$('hTitle')?.focus()}
+  else if(ds.close!==undefined){sheet=null;render(true)}
+  else if(ds.star&&sheet){rate(sheet.day,{stars:+ds.star})}
+});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&sheet){sheet=null;render(true)}});
+function rate(d,patch){
+  if(!me)return;const k=d+'_'+key(me),cur=ratings[k]||{};
+  const data={day:d,who:me,stars:cur.stars||0,take:cur.take||'',...patch};
+  ratings[k]={...data,at:Date.now()};render(true);save('ratings/'+k,data);
+}
+document.addEventListener('submit',e=>{
+  e.preventDefault();const f=e.target;
+  if(f.id==='nomForm'){
+    const d=f.dataset.day,t=$('nomIn').value.trim();if(!t||!me)return;
+    if(nomsFor(d).some(n=>n.title.toLowerCase()===t.toLowerCase())){$('nomIn').value='';$('nomIn').placeholder='Already on the ballot';return}
+    if(nomsFor(d).filter(n=>n.by===me).length>=3)return;
+    const id=d+'_'+Date.now().toString(36)+Math.random().toString(36).slice(2,5);
+    const data={id,day:d,title:t,by:me};noms.push({...data,at:Date.now()});$('nomIn').value='';render(true);save('noms/'+id,data);$('nomIn')?.focus();
+  }else if(f.id==='hostForm'){
+    const d=f.dataset.day,t=$('hTitle').value.trim();if(!t)return;
+    const data={day:d,title:t,where:$('hWhere').value.trim(),note:$('hNote').value.trim(),picker:hostOf(d)};
+    picks[d]={...data,at:Date.now()};sheet=null;render(true);save('picks/'+d,data);
+  }else if(f.id==='takeForm'){
+    $('takeIn').blur();rate(sheet.day,{take:$('takeIn').value.trim()});
+  }else if(f.id==='joinForm'){
+    const n=$('joinIn').value.trim().replace(/\s+/g,' ');if(!n)return;
+    const hit=M().find(x=>x.toLowerCase()===n.toLowerCase());
+    if(!hit&&!db)return fail();
+    me=hit||n;try{localStorage.setItem('mc_me',me)}catch(_){}
+    if(!hit){let k=key(n);while(mem.some(x=>x.id===k))k+='1';mem.push({id:k,name:n,at:Date.now()});save('members/'+k,{id:k,name:n})}
+    document.activeElement?.blur();render(true);
+  }else if(f.id==='setForm'){
+    if(!$('sStart').value){$('setMsg').textContent='Pick the first night.';return}
+    if(!db)return fail();
+    const s={...(S||{}),name:$('sName').value.trim()||"Atlanta's Movie Club",start:$('sStart').value};
+    document.activeElement?.blur();
+    db.doc('club/settings').set(s).then(()=>{S=s;render(true);const x=$('setMsg');if(x)x.textContent='Saved.'}).catch(fail);
+  }
+});
+
+/* ---------- data ---------- */
+render(true);
+(async()=>{
+  const timer=setTimeout(()=>{if(S===undefined)$('view').innerHTML='<div class="card"><h2>Still loading…</h2><p>If this stays, check your connection.</p></div>'},10000);
+  try{db=await window.mcReady}catch(e){db=null}
+  if(!db){clearTimeout(timer);$('view').innerHTML='<div class="card"><h2>Not connected yet</h2><p>This site still needs its database settings. Paste your Firebase config into the FIREBASE_CONFIG section of index.html.</p></div>';return}
+  const id=x=>x.id??x.ref?.id;
+  db.doc('club/settings').onSnapshot(s=>{
+    if(s.exists)S=s.data();else if(!s.metadata?.fromCache)S=false;else return;
+    clearTimeout(timer);render();
+  },e=>{clearTimeout(timer);console.error(e);$('view').innerHTML='<div class="card"><h2>Can\'t reach the database</h2><p>Check that the Firestore rules were published, then reload.</p></div>'});
+  db.collection('members').onSnapshot(q=>{mem=q.docs.map(x=>({id:id(x),...x.data()})).filter(x=>x.name).sort((a,b)=>(a.at||0)-(b.at||0));render()});
+  db.collection('noms').onSnapshot(q=>{noms=q.docs.map(x=>({id:id(x),...x.data()}));render()});
+  db.collection('votes').onSnapshot(q=>{votes={};q.docs.forEach(x=>votes[id(x)]=x.data());render()});
+  db.collection('picks').onSnapshot(q=>{picks={};q.docs.forEach(x=>{const v=x.data();picks[v.day||v.slot||id(x)]=v});render()});
+  db.collection('ratings').onSnapshot(q=>{ratings={};q.docs.forEach(x=>{const v=x.data();ratings[id(x)]={...v,day:v.day||v.slot}});render()});
+})();
+}
+</script>
+</body>
+</html>
