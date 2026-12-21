@@ -185,6 +185,7 @@ const seenBy=d=>M().filter(m=>ratings[d+'_'+key(m)]?.watched||ratings[d+'_'+key(
 const iSaw=d=>joined()&&seenBy(d).includes(me);
 const seenRow=d=>{const s=seenBy(d);return `<div class="seen">${M().map(m=>`<span class="av${s.includes(m)?' on':''}" style="--h:${hue(m)};display:grid;place-items:center" title="${esc(m)}${s.includes(m)?' watched it':''}">${esc(m[0].toUpperCase())}</span>`).join('')}<span class="muted">${s.length}/${M().length} watched</span></div>`};
 const avatar=(n,attrs='')=>`<button type="button" class="av" style="--h:${hue(n)}" ${attrs} aria-label="${esc(n)}">${esc(n[0]?.toUpperCase()||'?')}</button>`;
+const nextTurn=w=>{if(!S||!w)return null;for(let i=0;i<120;i++){const d=addDays(cur(),i*2);if(!isVote(d)&&hostOf(d)===w)return d}return null};
 const nightName=d=>isVote(d)?'Vote round':`${hostOf(d)}'s turn`;
 
 /* results for every day: winners use tiebreaks that depend on earlier wins */
@@ -284,13 +285,19 @@ function tonight(R){
   }
   const y=addDays(today,-2);
   if(!before&&y>=S.start)html+=rateRow(y,R);
+  const mt=nextTurn(me);
+  if(mt&&!(mt===today&&!before)&&mt!==nx){
+    const p=R[mt]||{};
+    html+=`<div class="card"><div class="list"><div class="it">${p.title?poster(p.title):''}<div style="flex:1"><div class="kicker">Your turn · ${esc(range(mt))}</div><b>${p.title?esc(p.title):'You haven\'t picked yet'}</b><div class="muted">${p.title?'You can change it any time before your turn.':'Lock in your movie early so everyone knows what\'s coming.'}</div></div>
+      <button type="button" class="${p.title?'sec':''}" data-host="${mt}">${p.title?'Change':'Pick now'}</button></div></div></div>`;
+  }
   return html;
 }
 
 function club(R){
   if(!S)return tonight(R);
   const t=T(),c=cur();
-  const up=Array.from({length:6},(_,i)=>addDays(c,i*2)).map(d=>{
+  const up=Array.from({length:Math.max(6,M().length*2+2)},(_,i)=>addDays(c,i*2)).map(d=>{
     const r=R[d],host=!isVote(d);
     return `<div class="it">${r?.title?poster(r.title):`<div class="poster" style="--h:${host?hue(r.by):210};filter:saturate(.25)"><span>${host?esc(r.by[0]):'?'}</span></div>`}
       <div style="flex:1"><div class="date">${d===c&&t>=S.start?'This round':esc(range(d))}</div><div>${host?`<b>${esc(r.by)}</b>'s turn`:'<b>Vote round</b>'}${r?.title?` · ${esc(r.title)}`:''}</div></div>
